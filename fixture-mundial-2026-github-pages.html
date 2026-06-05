@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Fixture Interactivo Mundial 2026">
+  <title>Fixture Mundial 2026 - Interactivo e IA | Grupo Verdún</title>
+  <!-- Tailwind CSS para diseño moderno y premium -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome para iconos modernos -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Estilos personalizados para efectos de brillo de estadio y transiciones de cartas */
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+    
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #064e3b 0%, #0f172a 70%, #020617 100%);
+    }
+
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(16, 185, 129, 0.15);
+    }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .glass-card:hover {
+      background: rgba(30, 41, 59, 0.8);
+      border-color: rgba(16, 185, 129, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .neon-glow-indigo {
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.25);
+    }
+
+    .neon-glow-gold {
+      box-shadow: 0 0 25px rgba(234, 179, 8, 0.35);
+    }
+
+    .neon-glow-emerald {
+      box-shadow: 0 0 25px rgba(16, 185, 129, 0.35);
+    }
+
+    /* Animación de la bandera campeona */
+    @keyframes flag-wave {
+      0% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+      100% { transform: translateY(0) rotate(0deg); }
+    }
+    .animate-flag {
+      animation: flag-wave 4s ease-in-out infinite;
+    }
+
+    /* Ocultar barra de scroll pero mantener funcionalidad */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+
+  <!-- NOTIFICACIÓN PERSONALIZADA (Reemplazo de alert) -->
+  <div id="custom-toast" class="fixed top-5 right-5 z-50 transform translate-x-96 transition-transform duration-500 ease-out">
+    <div class="glass-panel text-slate-100 px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 border-l-4 border-emerald-500">
+      <div id="toast-icon" class="text-emerald-400 text-xl"></div>
+      <div>
+        <p id="toast-title" class="font-bold text-sm text-slate-200"></p>
+        <p id="toast-message" class="text-xs text-slate-400"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENCABEZADO DE LA APLICACIÓN -->
+  <header class="relative overflow-hidden border-b border-slate-800/80 bg-slate-950/40 backdrop-blur-md px-6 py-4">
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-emerald-900/20 via-transparent to-transparent pointer-events-none"></div>
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 relative z-10">
+      
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <i class="fa-solid fa-trophy text-2xl text-yellow-300"></i>
+        </div>
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-emerald-300 bg-clip-text text-transparent">
+            FIXTURE INTERACTIVO MUNDIAL 2026
+          </h1>
+          <p class="text-xs text-emerald-400 font-semibold tracking-wider uppercase">Fase de Grupos & Cuadrante de Campeones</p>
+        </div>
+      </div>
+
+      <!-- BOTONERA DE CONTROL PRINCIPAL -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchTab('tab-groups')" id="btn-tab-groups" class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all bg-emerald-600 text-white shadow-lg shadow-emerald-500/10">
+          <i class="fa-solid fa-network-wired mr-2"></i>1. Fase de Grupos
+        </button>
+        <button onclick="switchTab('tab-bracket')" id="btn-tab-bracket" class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all bg-slate-800/80 text-slate-300 hover:bg-slate-700">
+          <i class="fa-solid fa-sitemap mr-2"></i>2. Cuadro Final
+        </button>
+        <button onclick="resetWholeTournament()" class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all bg-rose-950/60 text-rose-300 hover:bg-rose-900/60 border border-rose-500/20">
+          <i class="fa-solid fa-rotate-left mr-1"></i> Reiniciar
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- SECCIÓN DE SIMULACIÓN IA & PANEL -->
+  <section class="max-w-7xl mx-auto w-full px-4 pt-4">
+    <div class="glass-panel rounded-2xl p-4 border border-emerald-500/20 flex flex-col lg:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-950/80 flex items-center justify-center text-emerald-400 border border-emerald-500/30">
+          <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+        </div>
+        <div>
+          <h4 class="text-sm font-bold text-slate-100">Simulación Asistida con Inteligencia Artificial (Gemini)</h4>
+          <p class="text-xs text-slate-400">Pídele a la IA que complete tu fixture con un criterio futbolístico personalizado.</p>
+        </div>
+      </div>
+      
+      <!-- Entrada para IA -->
+      <div class="flex items-center gap-2 w-full lg:w-auto grow max-w-lg">
+        <input type="text" id="ai-prompt" placeholder="Ej: Simula de forma realista, dando sorpresas en cuartos..." 
+               class="bg-slate-950/60 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500 grow">
+        <button id="btn-ai-simulate" onclick="simulateWithAI()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs uppercase px-4 py-3 rounded-xl transition-all shadow-md shadow-emerald-500/10 shrink-0 flex items-center gap-2">
+          <span id="ai-btn-text">Predecir con IA</span>
+          <i class="fa-solid fa-spinner animate-spin hidden" id="ai-spinner"></i>
+        </button>
+      </div>
+    </div>
+    
+    <!-- Cuadro de texto de IA generado -->
+    <div id="ai-commentary-box" class="mt-3 hidden glass-panel rounded-2xl p-4 border border-emerald-500/30 bg-emerald-950/10">
+      <div class="flex items-center gap-2 text-emerald-400 mb-1">
+        <i class="fa-solid fa-quote-left"></i>
+        <span class="text-xs font-bold uppercase tracking-wider">Análisis y Crónica de la IA</span>
+      </div>
+      <p id="ai-commentary" class="text-xs text-slate-300 italic leading-relaxed"></p>
+    </div>
+  </section>
+
+  <!-- ================= SECCIÓN PUBLICITARIA: GRUPO VERDÚN ================= -->
+  <section class="max-w-7xl mx-auto w-full px-4 pt-4">
+    <div class="text-center mb-3">
+      <span class="text-[9px] font-black tracking-widest text-emerald-400 uppercase bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-500/20">
+        <i class="fa-solid fa-star text-amber-400 mr-1"></i> Auspiciantes Oficiales del Mundial
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      
+      <!-- CARD 1: Verdún Inmobiliaria -->
+      <div class="glass-panel p-5 rounded-3xl border-l-4 border-l-emerald-500 hover:border-emerald-500/40 hover:bg-emerald-950/10 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl group-hover:bg-emerald-500/10 transition-all"></div>
+        <div>
+          <!-- Cabecera e Isotipo -->
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-amber-500 flex items-center justify-center text-white shadow-md">
+                <i class="fa-solid fa-hotel text-lg"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-black text-white tracking-tight uppercase">Verdún</h3>
+                <p class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">Inmobiliaria</p>
+              </div>
+            </div>
+            <span class="text-[9px] bg-emerald-500/10 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-semibold uppercase">Propiedades</span>
+          </div>
+          <!-- Descripción Comercial -->
+          <p class="text-xs text-slate-300 leading-relaxed mb-4">
+            Alquiler, venta y administración de casas, campos, loteos y locales comerciales con la seriedad y respaldo que buscás.
+          </p>
+        </div>
+        <!-- Enlace de Contacto -->
+        <a href="https://wa.me/5493755239300" target="_blank" 
+           class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-extrabold text-xs uppercase px-4 py-3 rounded-xl transition-all shadow-md shadow-emerald-500/10 flex items-center justify-center gap-2 text-white">
+          <i class="fa-brands fa-whatsapp text-lg"></i>
+          <span>WhatsApp: 3755 239300</span>
+        </a>
+      </div>
+
+      <!-- CARD 2: Agroverdún (Con LOGO de hoja arriba del nombre) -->
+      <div class="glass-panel p-5 rounded-3xl border-l-4 border-l-lime-500 hover:border-lime-500/40 hover:bg-lime-950/10 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-24 h-24 bg-lime-500/5 rounded-full blur-2xl group-hover:bg-lime-500/10 transition-all"></div>
+        <div>
+          <!-- Cabecera con la HOJA (Logo) arriba del nombre -->
+          <div class="flex flex-col items-center text-center mb-3">
+            <!-- La hoja arriba del nombre -->
+            <div class="mb-1 text-lime-400 animate-bounce" style="animation-duration: 3s;">
+              <svg class="w-8 h-8 filter drop-shadow-[0_0_6px_rgba(132,204,22,0.4)]" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M17 8C8 10 7 19 7 19S16 18 18 11C19 8 18 5 17 8Z" />
+                <path d="M2 22C2 22 10 18 12 12C14 6 12 2 12 2S8 4 6 10C4 16 2 22 2 22Z" opacity="0.8" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-black text-white tracking-tight uppercase">Agroverdún</h3>
+            <p class="text-[9px] text-lime-400 font-bold uppercase tracking-widest">Insumos & Servicios Agrícolas</p>
+          </div>
+          <!-- Descripción Comercial -->
+          <p class="text-xs text-slate-300 text-center leading-relaxed mb-4">
+            Herramientas, fertilizantes, asesoramiento técnico especializado e insumos de primer nivel para potenciar tu producción rural.
+          </p>
+        </div>
+        <!-- Enlace de Contacto -->
+        <a href="https://wa.me/5493765096705" target="_blank" 
+           class="w-full bg-lime-600 hover:bg-lime-500 text-slate-950 font-extrabold text-xs uppercase px-4 py-3 rounded-xl transition-all shadow-md shadow-lime-500/10 flex items-center justify-center gap-2 text-white">
+          <i class="fa-brands fa-whatsapp text-lg"></i>
+          <span>WhatsApp: 3765 096705</span>
+        </a>
+      </div>
+
+      <!-- CARD 3: Verdún Seguros -->
+      <div class="glass-panel p-5 rounded-3xl border-l-4 border-l-teal-500 hover:border-teal-500/40 hover:bg-teal-950/10 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-24 h-24 bg-teal-500/5 rounded-full blur-2xl group-hover:bg-teal-500/10 transition-all"></div>
+        <div>
+          <!-- Cabecera e Isotipo -->
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-600 to-emerald-500 flex items-center justify-center text-white shadow-md">
+                <i class="fa-solid fa-shield-halved text-lg"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-black text-white tracking-tight uppercase">Verdún</h3>
+                <p class="text-[10px] text-teal-400 font-bold uppercase tracking-wider">Seguros</p>
+              </div>
+            </div>
+            <span class="text-[9px] bg-teal-500/10 text-teal-300 px-2.5 py-0.5 rounded-full border border-teal-500/20 font-semibold uppercase">Protección</span>
+          </div>
+          <!-- Descripción Comercial -->
+          <p class="text-xs text-slate-300 leading-relaxed mb-4">
+            Resguardamos tu auto, hogar, negocio o cosecha. Coberturas completas y personalizadas para que vivas y trabajes con total tranquilidad.
+          </p>
+        </div>
+        <!-- Enlace de Contacto -->
+        <a href="https://wa.me/5493755208055" target="_blank" 
+           class="w-full bg-teal-600 hover:bg-teal-500 text-slate-950 font-extrabold text-xs uppercase px-4 py-3 rounded-xl transition-all shadow-md shadow-teal-500/10 flex items-center justify-center gap-2 text-white">
+          <i class="fa-brands fa-whatsapp text-lg"></i>
+          <span>WhatsApp: 3755 208055</span>
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- CONTENEDOR PRINCIPAL MULTI-PESTAÑA -->
+  <main class="grow max-w-[1600px] w-full mx-auto p-4 flex flex-col">
+
+    <!-- ================= PESTAÑA 1: FASE DE GRUPOS ================= -->
+    <div id="tab-groups" class="space-y-6">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-slate-900/40 p-4 rounded-2xl border border-slate-800">
+        <div>
+          <h2 class="text-lg font-bold text-emerald-400">Selección de Clasificados de la Fase de Grupos</h2>
+          <p class="text-xs text-slate-400">Haz click en los botones 🥇 (1º) y 🥈 (2º) para definir quiénes pasan a los Dieciseisavos de Final (Ronda de 32).</p>
+        </div>
+        <button onclick="autoAdvanceGroups()" class="bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/30 font-bold text-xs uppercase px-4 py-2 rounded-xl transition-all">
+          <i class="fa-solid fa-bolt mr-1"></i> Clasificación Automática Favoritos
+        </button>
+      </div>
+
+      <!-- Grid de los 12 grupos de la Copa del Mundo 2026 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="groups-grid">
+        <!-- El contenido se inyecta dinámicamente con JavaScript -->
+      </div>
+    </div>
+
+
+    <!-- ================= PESTAÑA 2: CUADRO ELIMINATORIO ================= -->
+    <div id="tab-bracket" class="hidden flex flex-col grow">
+      
+      <!-- Selector de Vistas Móviles (Sólo visible en pantallas pequeñas) -->
+      <div class="flex lg:hidden gap-1 mb-4 p-1 bg-slate-950/80 rounded-xl border border-slate-800">
+        <button onclick="switchMobileView('left')" id="btn-m-left" class="flex-1 py-2 text-xs font-bold rounded-lg transition-all bg-emerald-600 text-white">
+          Lado Izquierdo
+        </button>
+        <button onclick="switchMobileView('center')" id="btn-m-center" class="flex-1 py-2 text-xs font-bold rounded-lg transition-all text-slate-400">
+          Final / Podio
+        </button>
+        <button onclick="switchMobileView('right')" id="btn-m-right" class="flex-1 py-2 text-xs font-bold rounded-lg transition-all text-slate-400">
+          Lado Derecho
+        </button>
+      </div>
+
+      <div class="text-center mb-4 lg:mb-6">
+        <p class="text-xs text-slate-400">Haz click directamente en la bandera o nombre del país para avanzar de ronda en la llave.</p>
+      </div>
+
+      <!-- DIAGRAMA DE BRACKET MULTICOLUMNA -->
+      <div class="grid grid-cols-1 lg:grid-cols-9 gap-4 items-stretch grow relative">
+
+        <!-- COLUMNA 1: Izquierda R32 -->
+        <div id="col-left-r32" class="flex flex-col justify-around gap-2 col-span-1 py-4">
+          <!-- Inyectado por JS -->
+        </div>
+
+        <!-- COLUMNA 2: Izquierda R16 -->
+        <div id="col-left-r16" class="flex flex-col justify-around gap-4 col-span-1 py-4 hidden lg:flex">
+          <!-- Inyectado por JS -->
+        </div>
+
+        <!-- COLUMNA 3: Izquierda Cuartos -->
+        <div id="col-left-qf" class="flex flex-col justify-around gap-8 col-span-1 py-4 hidden lg:flex">
+          <!-- Inyectado por JS -->
+        </div>
+
+        <!-- COLUMNA 4: Izquierda Semifinal -->
+        <div id="col-left-sf" class="flex flex-col justify-around gap-16 col-span-1 py-4 hidden lg:flex">
+          <!-- Inyectado por JS -->
+        </div>
+
+        <!-- COLUMNA CENTRAL (Sedes, Final, Tercer Lugar & Campeón) -->
+        <div id="col-center" class="flex flex-col justify-center gap-6 col-span-1 lg:col-span-1 py-4 hidden lg:flex">
+          
+          <!-- CAMPEÓN PODIO DISPLAY -->
+          <div class="text-center relative py-6 px-4 rounded-3xl glass-panel border-2 border-slate-700/60 min-h-[220px] flex flex-col justify-center items-center overflow-hidden" id="podium-card">
+            <!-- Destellos de luz traseros -->
+            <div class="absolute w-40 h-40 bg-emerald-500/10 blur-3xl -top-10 -left-10 rounded-full"></div>
+            <div class="absolute w-40 h-40 bg-teal-500/10 blur-3xl -bottom-10 -right-10 rounded-full"></div>
+            
+            <div id="podium-empty" class="space-y-3 z-10">
+              <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mx-auto text-slate-500 border border-slate-700/60">
+                <i class="fa-solid fa-crown text-2xl animate-pulse text-yellow-500"></i>
+              </div>
+              <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-slate-500">Campeón del Mundo</p>
+                <p class="text-xs text-slate-600 mt-1">Completa el fixture para coronar</p>
+              </div>
+            </div>
+
+            <!-- Panel de campeón completo -->
+            <div id="podium-winner" class="hidden space-y-4 z-10 animate-flag">
+              <div class="relative inline-block">
+                <!-- Corona de laureles dorados -->
+                <div class="absolute -inset-4 bg-gradient-to-r from-yellow-500 to-amber-500 rounded-full blur-xl opacity-35 animate-pulse"></div>
+                <div id="champion-badge" class="w-20 h-20 rounded-full border-4 border-yellow-400 flex items-center justify-center text-4xl shadow-2xl relative bg-slate-900 overflow-hidden mx-auto">
+                  <!-- Banderas dinámicas -->
+                </div>
+                <div class="absolute -top-3 -right-2 bg-yellow-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase shadow-lg border border-white">
+                  CAMPEÓN
+                </div>
+              </div>
+              <div>
+                <h3 id="champion-name" class="text-2xl font-black bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-500 bg-clip-text text-transparent uppercase tracking-wider"></h3>
+                <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mt-1">FIFA WORLD CUP 2026</p>
+              </div>
+              <div class="flex justify-center gap-1">
+                <span class="text-xs">⭐</span>
+                <span class="text-xs">⭐</span>
+                <span class="text-xs">⭐</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- LA GRAN FINAL -->
+          <div class="text-center space-y-2">
+            <span class="text-[10px] font-black tracking-widest text-yellow-500 uppercase bg-yellow-500/10 px-3 py-1 rounded-full border border-yellow-500/20">La Gran Final</span>
+            <div class="text-xs text-slate-400 font-medium">MetLife Stadium, NY/NJ</div>
+            <div id="card-m31">
+              <!-- Inyectado por JS -->
+            </div>
+          </div>
+
+          <!-- TERCER LUGAR -->
+          <div class="text-center space-y-2 mt-2 opacity-90">
+            <span class="text-[9px] font-bold tracking-widest text-slate-400 uppercase bg-slate-800/40 px-3 py-1 rounded-full">3º Puesto</span>
+            <div id="card-m32">
+              <!-- Inyectado por JS -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- COLUMNA 5: Derecha Semifinal -->
+        <div id="col-right-sf" class="flex flex-col justify-around gap-16 col-span-1 py-4 hidden lg:flex">
+          <!-- Inyectado por JS -->
+        </div>
+
+        <!-- COLUMNA 6: Derecha Cuartos -->
+        <div id="col-right-qf" class="flex flex-col justify-around gap-8 col-span-1 py-4 hidden lg:flex">
+          <!-- Inyectado por JS -->
+        </div>
+
+        <!-- COLUMNA 7: Derecha R16 -->
+        <div id="col-right-r16" class="flex flex-col justify-around gap-4 col-span-1 py-4 hidden lg:flex">
+          <!-- Inyectado por JS -->
+        </div>
+
+        <!-- COLUMNA 8: Derecha R32 -->
+        <div id="col-right-r32" class="flex flex-col justify-around gap-2 col-span-1 py-4 hidden lg:flex">
+          <!-- Inyectado por JS -->
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- MODAL DE SELECCIÓN MANUAL DE EQUIPO -->
+  <div id="edit-team-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 border border-slate-700/60 shadow-2xl relative">
+      <button onclick="closeEditModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-100 p-2">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+      
+      <h3 class="text-lg font-bold text-slate-100 mb-2">Reemplazar Selección</h3>
+      <p class="text-xs text-slate-400 mb-4">Elige qué país ocupará este puesto del cuadro eliminatorio de forma manual.</p>
+      
+      <!-- Entrada de filtro de países -->
+      <div class="relative mb-4">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-3.5 text-slate-500 text-sm"></i>
+        <input type="text" id="filter-countries-input" oninput="filterCountriesList()" placeholder="Buscar país..." 
+               class="bg-slate-950/60 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm w-full focus:outline-none focus:border-emerald-500">
+      </div>
+
+      <!-- Lista deslizable de países -->
+      <div class="max-h-60 overflow-y-auto space-y-1 pr-1" id="modal-countries-list">
+        <!-- Inyectados por JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="mt-auto border-t border-slate-900 bg-slate-950/80 py-4 px-6 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+      <p>© 2026 Fixture del Mundial de Fútbol. Todos los derechos reservados.</p>
+      <div class="flex gap-4">
+        <span>Sedes: 🇺🇸 Estados Unidos | 🇲🇽 México | 🇨🇦 Canadá</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SCRIPT LÓGICO DE LA APLICACIÓN -->
+  <script>
+    // Configuración de API de Gemini
+    const apiKey = ""; 
+
+    // Base de datos de selecciones candidatas con sus colores heráldicos principales para escudos
+    const ALL_TEAMS = {
+      ARG: { name: "Argentina", flag: "🇦🇷", color1: "#74ACDF", color2: "#FFFFFF" },
+      BRA: { name: "Brasil", flag: "🇧🇷", color1: "#FEDF00", color2: "#16A34A" },
+      FRA: { name: "Francia", flag: "🇫🇷", color1: "#002395", color2: "#ED2939" },
+      ESP: { name: "España", flag: "🇪🇸", color1: "#C10A26", color2: "#FFC400" },
+      ENG: { name: "Inglaterra", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", color1: "#FFFFFF", color2: "#CE1126" },
+      GER: { name: "Alemania", flag: "🇩🇪", color1: "#000000", color2: "#DD0000" },
+      ITA: { name: "Italia", flag: "🇮🇹", color1: "#008C45", color2: "#F4F5F0" },
+      POR: { name: "Portugal", flag: "🇵🇹", color1: "#B91C1C", color2: "#15803D" },
+      NED: { name: "Países Bajos", flag: "🇳🇱", color1: "#F97316", color2: "#FFFFFF" },
+      BEL: { name: "Bélgica", flag: "🇧🇪", color1: "#DC2626", color2: "#000000" },
+      CRO: { name: "Croacia", flag: "🇭🇷", color1: "#EF4444", color2: "#FFFFFF" },
+      URU: { name: "Uruguay", flag: "🇺🇾", color1: "#38BDF8", color2: "#FFFFFF" },
+      COL: { name: "Colombia", flag: "🇨🇴", color1: "#EAB308", color2: "#2563EB" },
+      MEX: { name: "México", flag: "🇲🇽", color1: "#006847", color2: "#C8102E" },
+      USA: { name: "EE. UU.", flag: "🇺🇸", color1: "#002868", color2: "#BF0A30" },
+      CAN: { name: "Canadá", flag: "🇨🇦", color1: "#FF0000", color2: "#FFFFFF" },
+      MAR: { name: "Marruecos", flag: "🇲🇦", color1: "#C1272D", color2: "#006233" },
+      SEN: { name: "Senegal", flag: "🇸🇳", color1: "#15803D", color2: "#EAB308" },
+      NGA: { name: "Nigeria", flag: "🇳🇬", color1: "#16A34A", color2: "#FFFFFF" },
+      ECU: { name: "Ecuador", flag: "🇪🇨", color1: "#FACC15", color2: "#2563EB" },
+      SUI: { name: "Suiza", flag: "🇨🇭", color1: "#EF4444", color2: "#FFFFFF" },
+      DEN: { name: "Dinamarca", flag: "🇩🇰", color1: "#DC2626", color2: "#FFFFFF" },
+      UKR: { name: "Ucrania", flag: "🇺🇦", color1: "#3B82F6", color2: "#FACC15" },
+      TUR: { name: "Turquía", flag: "🇹🇷", color1: "#DC2626", color2: "#FFFFFF" },
+      JPN: { name: "Japón", flag: "🇯🇵", color1: "#FFFFFF", color2: "#BC002D" },
+      KOR: { name: "Corea del Sur", flag: "🇰🇷", color1: "#EF4444", color2: "#1E3A8A" },
+      AUS: { name: "Australia", flag: "🇦🇺", color1: "#EAB308", color2: "#15803D" },
+      CIV: { name: "Costa de Marfil", flag: "🇨🇮", color1: "#F97316", color2: "#15803D" },
+      EGY: { name: "Egipto", flag: "🇪🇬", color1: "#B91C1C", color2: "#111827" },
+      ALG: { name: "Argelia", flag: "🇩🇿", color1: "#16A34A", color2: "#FFFFFF" },
+      CMR: { name: "Camerún", flag: "🇨🇲", color1: "#15803D", color2: "#DC2626" },
+      CRC: { name: "Costa Rica", flag: "🇨🇷", color1: "#1D4ED8", color2: "#EF4444" },
+      PAN: { name: "Panamá", flag: "🇵🇦", color1: "#1E3A8A", color2: "#EF4444" },
+      JAM: { name: "Jamaica", flag: "🇯🇲", color1: "#EAB308", color2: "#15803D" },
+      NZL: { name: "N. Zelanda", flag: "🇳🇿", color1: "#111827", color2: "#FFFFFF" },
+      KSA: { name: "Arabia Saudí", flag: "🇸🇦", color1: "#16A34A", color2: "#FFFFFF" },
+      QAT: { name: "Catar", flag: "🇶🇦", color1: "#7F1D1D", color2: "#FFFFFF" },
+      IRN: { name: "Irán", flag: "🇮🇷", color1: "#15803D", color2: "#EF4444" },
+      PER: { name: "Perú", flag: "🇵🇪", color1: "#DC2626", color2: "#FFFFFF" },
+      CHI: { name: "Chile", flag: "🇨🇱", color1: "#EF4444", color2: "#1D4ED8" },
+      PAR: { name: "Paraguay", flag: "🇵🇾", color1: "#EF4444", color2: "#1D4ED8" },
+      VEN: { name: "Venezuela", flag: "🇻🇪", color1: "#5B21B6", color2: "#FACC15" },
+      AUT: { name: "Austria", flag: "🇦🇹", color1: "#DC2626", color2: "#FFFFFF" },
+      POL: { name: "Polonia", flag: "🇵🇱", color1: "#FFFFFF", color2: "#DC2626" },
+      SWE: { name: "Suecia", flag: "🇸🇪", color1: "#2563EB", color2: "#FACC15" },
+      SCO: { name: "Escocia", flag: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", color1: "#005EB8", color2: "#FFFFFF" },
+      WAL: { name: "Gales", flag: "🏴󠁧󠁢󠁷󠁬󠁳󠁿", color1: "#E30A17", color2: "#00AD43" },
+      TUN: { name: "Túnez", flag: "🇹🇳", color1: "#E30A17", color2: "#FFFFFF" }
+    };
+
+    // Estructura de la Fase de Grupos
+    const GROUP_TEMPLATES = {
+      A: ["USA", "COL", "SUI", "CMR"],
+      B: ["MEX", "ECU", "POL", "TUN"],
+      C: ["CAN", "URU", "DEN", "NGA"],
+      D: ["ARG", "AUT", "MAR", "KSA"],
+      E: ["BRA", "TUR", "ALG", "KOR"],
+      F: ["FRA", "UKR", "EGY", "AUS"],
+      G: ["ESP", "SWE", "CIV", "JPN"],
+      H: ["ENG", "CRO", "PER", "QAT"],
+      I: ["POR", "NED", "CHI", "IRN"],
+      J: ["GER", "BEL", "VEN", "NZL"],
+      K: ["ITA", "PAR", "SEN", "JAM"],
+      L: ["CRC", "PAN", "AUT", "WAL"]
+    };
+
+    // Estado global de la aplicación
+    let state = {
+      currentTab: 'tab-groups',
+      mobileView: 'left', // left, center, right
+      groupWinners: {},   // { A: { first: 'USA', second: 'COL' } }
+      matches: {},
+      editModalTarget: null
+    };
+
+    // Mapeo dinámico del bracket de eliminación directa
+    const matchDestinations = {
+      m1: { id: 'm17', slot: 't1' },  m2: { id: 'm17', slot: 't2' },
+      m3: { id: 'm18', slot: 't1' },  m4: { id: 'm18', slot: 't2' },
+      m5: { id: 'm19', slot: 't1' },  m6: { id: 'm19', slot: 't2' },
+      m7: { id: 'm20', slot: 't1' },  m8: { id: 'm20', slot: 't2' },
+      m9: { id: 'm21', slot: 't1' },  m10: { id: 'm21', slot: 't2' },
+      m11: { id: 'm22', slot: 't1' }, m12: { id: 'm22', slot: 't2' },
+      m13: { id: 'm23', slot: 't1' }, m14: { id: 'm23', slot: 't2' },
+      m15: { id: 'm24', slot: 't1' }, m16: { id: 'm24', slot: 't2' },
+
+      m17: { id: 'm25', slot: 't1' }, m18: { id: 'm25', slot: 't2' },
+      m19: { id: 'm26', slot: 't1' }, m20: { id: 'm26', slot: 't2' },
+      m21: { id: 'm27', slot: 't1' }, m22: { id: 'm27', slot: 't2' },
+      m23: { id: 'm28', slot: 't1' }, m24: { id: 'm28', slot: 't2' },
+
+      m25: { id: 'm29', slot: 't1' }, m26: { id: 'm29', slot: 't2' },
+      m27: { id: 'm30', slot: 't1' }, m28: { id: 'm30', slot: 't2' },
+
+      m29: { id: 'm31', slot: 't1' }, m30: { id: 'm31', slot: 't2' }
+    };
+
+    // Inicializar datos del fixture al cargar la aplicación
+    window.onload = function() {
+      initGroupStage();
+      initMatches();
+      renderAll();
+    };
+
+    // Inicializar el modelo de los 12 grupos
+    function initGroupStage() {
+      for (let group in GROUP_TEMPLATES) {
+        state.groupWinners[group] = { first: null, second: null };
+      }
+    }
+
+    // Inicializar estructura limpia de la fase final de 32 equipos
+    function initMatches() {
+      const defaultRoundOf32 = [
+        { id: 'm1', t1: 'ARG', t2: 'NGA', label: "Dieciseisavos 1" },
+        { id: 'm2', t1: 'FRA', t2: 'AUS', label: "Dieciseisavos 2" },
+        { id: 'm3', t1: 'ESP', t2: 'JPN', label: "Dieciseisavos 3" },
+        { id: 'm4', t1: 'ENG', t2: 'SUI', label: "Dieciseisavos 4" },
+        { id: 'm5', t1: 'POR', t2: 'CHI', label: "Dieciseisavos 5" },
+        { id: 'm6', t1: 'GER', t2: 'SEN', label: "Dieciseisavos 6" },
+        { id: 'm7', t1: 'ITA', t2: 'MAR', label: "Dieciseisavos 7" },
+        { id: 'm8', t1: 'BEL', t2: 'KOR', label: "Dieciseisavos 8" },
+        { id: 'm9', t1: 'BRA', t2: 'EGY', label: "Dieciseisavos 9" },
+        { id: 'm10', t1: 'NED', t2: 'ECU', label: "Dieciseisavos 10" },
+        { id: 'm11', t1: 'URU', t2: 'USA', label: "Dieciseisavos 11" },
+        { id: 'm12', t1: 'MEX', t2: 'UKR', label: "Dieciseisavos 12" },
+        { id: 'm13', t1: 'COL', t2: 'SWE', label: "Dieciseisavos 13" },
+        { id: 'm14', t1: 'CAN', t2: 'TUR', label: "Dieciseisavos 14" },
+        { id: 'm15', t1: 'CRO', t2: 'CMR', label: "Dieciseisavos 15" },
+        { id: 'm16', t1: 'DEN', t2: 'CIV', label: "Dieciseisavos 16" }
+      ];
+
+      state.matches = {};
+      defaultRoundOf32.forEach(m => {
+        state.matches[m.id] = { t1: m.t1, t2: m.t2, winner: null, label: m.label };
+      });
+
+      for (let i = 17; i <= 24; i++) {
+        state.matches[`m${i}`] = { t1: null, t2: null, winner: null, label: `Octavos ${i - 16}` };
+      }
+
+      for (let i = 25; i <= 28; i++) {
+        state.matches[`m${i}`] = { t1: null, t2: null, winner: null, label: `Cuartos ${i - 24}` };
+      }
+
+      state.matches['m29'] = { t1: null, t2: null, winner: null, label: "Semifinal A" };
+      state.matches['m30'] = { t1: null, t2: null, winner: null, label: "Semifinal B" };
+
+      state.matches['m31'] = { t1: null, t2: null, winner: null, label: "Gran Final" };
+      state.matches['m32'] = { t1: null, t2: null, winner: null, label: "3er Puesto" };
+    }
+
+    function renderAll() {
+      renderGroups();
+      renderBracket();
+    }
+
+    // --- TAB INTERACTIVITY ---
+    function switchTab(tabId) {
+      state.currentTab = tabId;
+      document.getElementById('tab-groups').classList.add('hidden');
+      document.getElementById('tab-bracket').classList.add('hidden');
+      document.getElementById('btn-tab-groups').className = "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all bg-slate-800/80 text-slate-300 hover:bg-slate-700";
+      document.getElementById('btn-tab-bracket').className = "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all bg-slate-800/80 text-slate-300 hover:bg-slate-700";
+
+      document.getElementById(tabId).classList.remove('hidden');
+      document.getElementById(`btn-${tabId}`).className = "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all bg-emerald-600 text-slate-950 font-black shadow-lg shadow-emerald-500/10";
+    }
+
+    // Vista de columnas adaptadas para smartphones
+    function switchMobileView(viewName) {
+      state.mobileView = viewName;
+      
+      const cols = {
+        left: ['col-left-r32', 'col-left-r16', 'col-left-qf', 'col-left-sf'],
+        right: ['col-right-r32', 'col-right-r16', 'col-right-qf', 'col-right-sf'],
+        center: ['col-center']
+      };
+
+      Object.values(cols).flat().forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+        document.getElementById(id).classList.remove('flex');
+      });
+
+      cols[viewName].forEach(id => {
+        document.getElementById(id).classList.remove('hidden');
+        document.getElementById(id).classList.add('flex');
+      });
+
+      ['left', 'center', 'right'].forEach(v => {
+        const btn = document.getElementById(`btn-m-${v}`);
+        if (v === viewName) {
+          btn.className = "flex-1 py-2 text-xs font-bold rounded-lg transition-all bg-emerald-600 text-slate-950";
+        } else {
+          btn.className = "flex-1 py-2 text-xs font-bold rounded-lg transition-all text-slate-400";
+        }
+      });
+    }
+
+    // --- RENDERIZADO DE LA FASE DE GRUPOS ---
+    function renderGroups() {
+      const container = document.getElementById('groups-grid');
+      container.innerHTML = '';
+
+      for (let group in GROUP_TEMPLATES) {
+        const teamIds = GROUP_TEMPLATES[group];
+        const winners = state.groupWinners[group];
+
+        let groupCardHtml = `
+          <div class="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/40 relative">
+            <div class="flex justify-between items-center mb-3">
+              <span class="text-xs font-black tracking-widest text-emerald-400 uppercase">Grupo ${group}</span>
+              <span class="text-[10px] text-slate-500">Fase Regular</span>
+            </div>
+            <div class="space-y-2">
+        `;
+
+        teamIds.forEach(teamId => {
+          const team = ALL_TEAMS[teamId];
+          const is1st = winners.first === teamId;
+          const is2nd = winners.second === teamId;
+
+          groupCardHtml += `
+            <div class="flex items-center justify-between p-2 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-slate-700/60 transition-all">
+              <div class="flex items-center gap-3">
+                ${createBadgeHtml(teamId, "w-6 h-6")}
+                <span class="text-xs font-semibold text-slate-200">${team.name}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="toggleGroupQualification('${group}', '${teamId}', 1)" class="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center transition-all ${is1st ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50' : 'bg-slate-900 text-slate-500 hover:text-slate-300'}">
+                  1º
+                </button>
+                <button onclick="toggleGroupQualification('${group}', '${teamId}', 2)" class="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center transition-all ${is2nd ? 'bg-slate-400/20 text-slate-300 border border-slate-500/50' : 'bg-slate-900 text-slate-500 hover:text-slate-300'}">
+                  2º
+                </button>
+              </div>
+            </div>
+          `;
+        });
+
+        groupCardHtml += `
+            </div>
+          </div>
+        `;
+        container.innerHTML += groupCardHtml;
+      }
+    }
+
+    function toggleGroupQualification(group, teamId, position) {
+      const winners = state.groupWinners[group];
+
+      if (position === 1) {
+        if (winners.first === teamId) {
+          winners.first = null;
+        } else {
+          if (winners.second === teamId) winners.second = null;
+          winners.first = teamId;
+        }
+      } else if (position === 2) {
+        if (winners.second === teamId) {
+          winners.second = null;
+        } else {
+          if (winners.first === teamId) winners.first = null;
+          winners.second = teamId;
+        }
+      }
+
+      renderGroups();
+      syncGroupsToBracket();
+    }
+
+    function autoAdvanceGroups() {
+      const realisticPlacements = {
+        A: { first: 'USA', second: 'COL' },
+        B: { first: 'MEX', second: 'ECU' },
+        C: { first: 'URU', second: 'CAN' },
+        D: { first: 'ARG', second: 'MAR' },
+        E: { first: 'BRA', second: 'KOR' },
+        F: { first: 'FRA', second: 'AUS' },
+        G: { first: 'ESP', second: 'JPN' },
+        H: { first: 'ENG', second: 'CRO' },
+        I: { first: 'POR', second: 'NED' },
+        J: { first: 'GER', second: 'BEL' },
+        K: { first: 'ITA', second: 'SEN' },
+        L: { first: 'WAL', second: 'CRC' }
+      };
+
+      for (let group in realisticPlacements) {
+        state.groupWinners[group] = { ...realisticPlacements[group] };
+      }
+
+      renderGroups();
+      syncGroupsToBracket();
+      showToast("¡Fase de grupos completada!", "Los clasificados han sido asignados automáticamente al cuadro final.", "fa-solid fa-check-double");
+    }
+
+    function syncGroupsToBracket() {
+      const mapping = [
+        { matchId: 'm1', slot: 't1', sourceGroup: 'A', sourcePos: 'first' },
+        { matchId: 'm1', slot: 't2', sourceGroup: 'B', sourcePos: 'second' },
+        { matchId: 'm2', slot: 't1', sourceGroup: 'C', sourcePos: 'first' },
+        { matchId: 'm2', slot: 't2', sourceGroup: 'D', sourcePos: 'second' },
+        { matchId: 'm3', slot: 't1', sourceGroup: 'E', sourcePos: 'first' },
+        { matchId: 'm3', slot: 't2', sourceGroup: 'F', sourcePos: 'second' },
+        { matchId: 'm4', slot: 't1', sourceGroup: 'G', sourcePos: 'first' },
+        { matchId: 'm4', slot: 't2', sourceGroup: 'H', sourcePos: 'second' },
+
+        { matchId: 'm5', slot: 't1', sourceGroup: 'I', sourcePos: 'first' },
+        { matchId: 'm5', slot: 't2', sourceGroup: 'J', sourcePos: 'second' },
+        { matchId: 'm6', slot: 't1', sourceGroup: 'K', sourcePos: 'first' },
+        { matchId: 'm6', slot: 't2', sourceGroup: 'L', sourcePos: 'second' },
+        { matchId: 'm7', slot: 't1', sourceGroup: 'B', sourcePos: 'first' },
+        { matchId: 'm7', slot: 't2', sourceGroup: 'A', sourcePos: 'second' },
+        { matchId: 'm8', slot: 't1', sourceGroup: 'D', sourcePos: 'first' },
+        { matchId: 'm8', slot: 't2', sourceGroup: 'C', sourcePos: 'second' },
+
+        { matchId: 'm9', slot: 't1', sourceGroup: 'F', sourcePos: 'first' },
+        { matchId: 'm9', slot: 't2', sourceGroup: 'E', sourcePos: 'second' },
+        { matchId: 'm10', slot: 't1', sourceGroup: 'H', sourcePos: 'first' },
+        { matchId: 'm10', slot: 't2', sourceGroup: 'G', sourcePos: 'second' },
+        { matchId: 'm11', slot: 't1', sourceGroup: 'J', sourcePos: 'first' },
+        { matchId: 'm11', slot: 't2', sourceGroup: 'I', sourcePos: 'second' },
+        { matchId: 'm12', slot: 't1', sourceGroup: 'L', sourcePos: 'first' },
+        { matchId: 'm12', slot: 't2', sourceGroup: 'K', sourcePos: 'second' }
+      ];
+
+      mapping.forEach(map => {
+        const teamCode = state.groupWinners[map.sourceGroup][map.sourcePos];
+        const currentInSlot = state.matches[map.matchId][map.slot];
+
+        if (teamCode !== currentInSlot) {
+          clearTeamFromSubsequentRounds(map.matchId, map.slot);
+          state.matches[map.matchId][map.slot] = teamCode;
+        }
+      });
+
+      renderBracket();
+    }
+
+    // --- RENDERIZADO DEL CUADRO ELIMINATORIO ---
+    function renderBracket() {
+      renderMatchColumn('col-left-r32', ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8']);
+      renderMatchColumn('col-left-r16', ['m17', 'm18', 'm19', 'm20']);
+      renderMatchColumn('col-left-qf', ['m25', 'm26']);
+      renderMatchColumn('col-left-sf', ['m29']);
+
+      renderSingleMatch('card-m31', 'm31', true);
+      renderSingleMatch('card-m32', 'm32', false);
+
+      renderMatchColumn('col-right-sf', ['m30']);
+      renderMatchColumn('col-right-qf', ['m27', 'm28']);
+      renderMatchColumn('col-right-r16', ['m21', 'm22', 'm23', 'm24']);
+      renderMatchColumn('col-right-r32', ['m9', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm16']);
+
+      renderChampionPodium();
+    }
+
+    function renderMatchColumn(columnId, matchIds) {
+      const container = document.getElementById(columnId);
+      if (!container) return;
+      container.innerHTML = '';
+
+      matchIds.forEach(matchId => {
+        const match = state.matches[matchId];
+        const cardHtml = createMatchCardHtml(matchId, match);
+        container.innerHTML += cardHtml;
+      });
+    }
+
+    function renderSingleMatch(containerId, matchId, isBigFinal) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+
+      const match = state.matches[matchId];
+      container.innerHTML = createMatchCardHtml(matchId, match, isBigFinal);
+    }
+
+    function createMatchCardHtml(matchId, match, isBigFinal = false) {
+      const hasWinner1 = match.winner && match.winner === match.t1;
+      const hasWinner2 = match.winner && match.winner === match.t2;
+      const glowClass = isBigFinal ? 'neon-glow-gold border-yellow-500/50' : '';
+
+      return `
+        <div class="glass-card rounded-2xl p-2.5 flex flex-col gap-1.5 shadow-md relative group ${glowClass}">
+          <div class="flex justify-between items-center px-1">
+            <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">${match.label}</span>
+            <span class="text-[8px] px-1.5 py-0.5 rounded-full bg-slate-950/80 text-emerald-400 font-semibold border border-emerald-950">ID: ${matchId.toUpperCase()}</span>
+          </div>
+
+          <!-- Fila Equipo 1 -->
+          <div class="flex items-center justify-between p-2 rounded-xl transition-all ${hasWinner1 ? 'bg-emerald-600/20 border border-emerald-500/40 shadow-sm' : 'bg-slate-950/20 border border-transparent'}">
+            <div onclick="selectWinner('${matchId}', 't1')" class="flex items-center gap-2.5 grow cursor-pointer select-none">
+              ${createBadgeHtml(match.t1, "w-7 h-7")}
+              <span class="text-xs font-semibold ${hasWinner1 ? 'text-white' : 'text-slate-300'} ${!match.t1 ? 'text-slate-600 italic' : ''}">
+                ${match.t1 ? ALL_TEAMS[match.t1].name : 'Por definir'}
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${hasWinner1 ? '<i class="fa-solid fa-circle-check text-emerald-400 text-xs"></i>' : ''}
+              <button onclick="openEditModal('${matchId}', 't1')" class="opacity-0 group-hover:opacity-100 p-1 hover:text-emerald-400 transition-opacity text-slate-500" title="Cambiar selección">
+                <i class="fa-solid fa-pen text-[10px]"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-center my-0.5">
+            <span class="text-[9px] font-bold text-slate-600 tracking-wider">VS</span>
+          </div>
+
+          <!-- Fila Equipo 2 -->
+          <div class="flex items-center justify-between p-2 rounded-xl transition-all ${hasWinner2 ? 'bg-emerald-600/20 border border-emerald-500/40 shadow-sm' : 'bg-slate-950/20 border border-transparent'}">
+            <div onclick="selectWinner('${matchId}', 't2')" class="flex items-center gap-2.5 grow cursor-pointer select-none">
+              ${createBadgeHtml(match.t2, "w-7 h-7")}
+              <span class="text-xs font-semibold ${hasWinner2 ? 'text-white' : 'text-slate-300'} ${!match.t2 ? 'text-slate-600 italic' : ''}">
+                ${match.t2 ? ALL_TEAMS[match.t2].name : 'Por definir'}
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${hasWinner2 ? '<i class="fa-solid fa-circle-check text-emerald-400 text-xs"></i>' : ''}
+              <button onclick="openEditModal('${matchId}', 't2')" class="opacity-0 group-hover:opacity-100 p-1 hover:text-emerald-400 transition-opacity text-slate-500" title="Cambiar selección">
+                <i class="fa-solid fa-pen text-[10px]"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createBadgeHtml(teamCode, sizeClasses = "w-6 h-6") {
+      if (!teamCode || !ALL_TEAMS[teamCode]) {
+        return `
+          <div class="${sizeClasses} rounded-full bg-slate-800 border border-slate-700/60 flex items-center justify-center text-slate-500">
+            <i class="fa-solid fa-shield text-[10px]"></i>
+          </div>
+        `;
+      }
+
+      const team = ALL_TEAMS[teamCode];
+      return `
+        <div class="relative shrink-0 flex items-center gap-1">
+          <div class="${sizeClasses} rounded-full overflow-hidden border border-slate-600/80 flex shadow-inner">
+            <div class="w-1/2 h-full" style="background-color: ${team.color1}"></div>
+            <div class="w-1/2 h-full" style="background-color: ${team.color2}"></div>
+          </div>
+          <span class="absolute -bottom-1 -right-1 text-xs select-none">${team.flag}</span>
+        </div>
+      `;
+    }
+
+    // --- ACCIÓN SELECTORA DE GANADORES Y AVANCE ---
+    function selectWinner(matchId, teamSlot) {
+      const match = state.matches[matchId];
+      const winningTeamCode = match[teamSlot];
+      if (!winningTeamCode) return;
+
+      if (match.winner === winningTeamCode) {
+        match.winner = null;
+        clearDestinationChain(matchId);
+      } else {
+        match.winner = winningTeamCode;
+        propagateWinner(matchId, winningTeamCode);
+      }
+
+      renderBracket();
+    }
+
+    function propagateWinner(matchId, winningTeamCode) {
+      const dest = matchDestinations[matchId];
+      if (!dest) {
+        if (matchId === 'm31') {
+          showToast("🏆 ¡CAMPEÓN CORONADO!", `${ALL_TEAMS[winningTeamCode].name} se consagra campeón de la Copa del Mundo 2026.`, "fa-solid fa-trophy");
+          triggerConfetti();
+        }
+        return;
+      }
+
+      const nextMatch = state.matches[dest.id];
+      const previousTeamInSlot = nextMatch[dest.slot];
+
+      if (previousTeamInSlot && previousTeamInSlot !== winningTeamCode) {
+        clearTeamFromSubsequentRounds(dest.id, dest.slot);
+      }
+
+      nextMatch[dest.slot] = winningTeamCode;
+
+      if (matchId === 'm29' || matchId === 'm30') {
+        const loserCode = (state.matches[matchId].t1 === winningTeamCode) ? state.matches[matchId].t2 : state.matches[matchId].t1;
+        if (loserCode) {
+          const slot32 = (matchId === 'm29') ? 't1' : 't2';
+          state.matches['m32'][slot32] = loserCode;
+        }
+      }
+    }
+
+    function clearTeamFromSubsequentRounds(matchId, slot) {
+      const match = state.matches[matchId];
+      const teamToClear = match[slot];
+      if (!teamToClear) return;
+
+      if (match.winner === teamToClear) {
+        match.winner = null;
+      }
+      match[slot] = null;
+
+      const dest = matchDestinations[matchId];
+      if (dest) {
+        const nextMatch = state.matches[dest.id];
+        if (nextMatch[dest.slot] === teamToClear) {
+          clearTeamFromSubsequentRounds(dest.id, dest.slot);
+        }
+      }
+    }
+
+    function clearDestinationChain(matchId) {
+      const dest = matchDestinations[matchId];
+      if (!dest) return;
+      clearTeamFromSubsequentRounds(dest.id, dest.slot);
+    }
+
+    // --- RENDER DEL PODIO DE CAMPEÓN ---
+    function renderChampionPodium() {
+      const finalMatch = state.matches['m31'];
+      const championCode = finalMatch.winner;
+
+      const emptyNode = document.getElementById('podium-empty');
+      const winnerNode = document.getElementById('podium-winner');
+      const cardContainer = document.getElementById('podium-card');
+
+      if (championCode && ALL_TEAMS[championCode]) {
+        const champ = ALL_TEAMS[championCode];
+        emptyNode.classList.add('hidden');
+        winnerNode.classList.remove('hidden');
+
+        document.getElementById('champion-badge').innerHTML = `
+          <div class="absolute inset-0 flex">
+            <div class="w-1/2 h-full" style="background-color: ${champ.color1}"></div>
+            <div class="w-1/2 h-full" style="background-color: ${champ.color2}"></div>
+          </div>
+          <span class="text-4xl absolute z-10">${champ.flag}</span>
+        `;
+        document.getElementById('champion-name').innerText = champ.name;
+        cardContainer.className = "text-center relative py-6 px-4 rounded-3xl glass-panel border-2 border-yellow-500 neon-glow-gold min-h-[220px] flex flex-col justify-center items-center overflow-hidden";
+      } else {
+        emptyNode.classList.remove('hidden');
+        winnerNode.classList.add('hidden');
+        cardContainer.className = "text-center relative py-6 px-4 rounded-3xl glass-panel border border-slate-700/60 min-h-[220px] flex flex-col justify-center items-center overflow-hidden";
+      }
+    }
+
+    // --- DIÁLOGO Y MODAL PARA EDITAR SELECCIONES DIRECTAMENTE ---
+    function openEditModal(matchId, slot) {
+      state.editModalTarget = { matchId, slot };
+      document.getElementById('edit-team-modal').classList.remove('hidden');
+      document.getElementById('filter-countries-input').value = '';
+      filterCountriesList();
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-team-modal').classList.add('hidden');
+      state.editModalTarget = null;
+    }
+
+    function filterCountriesList() {
+      const filter = document.getElementById('filter-countries-input').value.toLowerCase();
+      const listContainer = document.getElementById('modal-countries-list');
+      listContainer.innerHTML = '';
+
+      for (let code in ALL_TEAMS) {
+        const team = ALL_TEAMS[code];
+        if (team.name.toLowerCase().includes(filter)) {
+          listContainer.innerHTML += `
+            <button onclick="selectManualTeam('${code}')" class="w-full flex items-center justify-between p-2.5 rounded-xl bg-slate-950/40 border border-slate-800 hover:border-emerald-500/50 hover:bg-emerald-950/20 text-slate-200 transition-all text-left">
+              <div class="flex items-center gap-3">
+                ${createBadgeHtml(code, "w-6 h-6")}
+                <span class="text-xs font-semibold">${team.name}</span>
+              </div>
+              <span class="text-[10px] text-emerald-400 font-bold uppercase">${code}</span>
+            </button>
+          `;
+        }
+      }
+    }
+
+    function selectManualTeam(selectedCode) {
+      const target = state.editModalTarget;
+      if (!target) return;
+
+      const match = state.matches[target.matchId];
+      const previousTeamInSlot = match[target.slot];
+
+      if (previousTeamInSlot !== selectedCode) {
+        clearTeamFromSubsequentRounds(target.matchId, target.slot);
+        match[target.slot] = selectedCode;
+      }
+
+      closeEditModal();
+      renderBracket();
+      showToast("Equipo modificado", `Se ha asignado a ${ALL_TEAMS[selectedCode].name} de manera manual.`, "fa-solid fa-sliders");
+    }
+
+    function resetWholeTournament() {
+      initGroupStage();
+      initMatches();
+      renderAll();
+      document.getElementById('ai-commentary-box').classList.add('hidden');
+      showToast("Torneo Reiniciado", "Todos los resultados y clasificados han sido borrados.", "fa-solid fa-trash-can");
+    }
+
+    function showToast(title, message, iconClass = "fa-solid fa-info-circle") {
+      const toast = document.getElementById('custom-toast');
+      document.getElementById('toast-title').innerText = title;
+      document.getElementById('toast-message').innerText = message;
+      document.getElementById('toast-icon').innerHTML = `<i class="${iconClass}"></i>`;
+
+      toast.classList.remove('translate-x-96');
+      setTimeout(() => {
+        toast.classList.add('translate-x-96');
+      }, 4000);
+    }
+
+    function triggerConfetti() {
+      const canvas = document.createElement('canvas');
+      canvas.className = "fixed inset-0 pointer-events-none z-50";
+      document.body.appendChild(canvas);
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const particles = [];
+      const colors = ['#10b981', '#34d399', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6'];
+
+      for (let i = 0; i < 150; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height - canvas.height,
+          size: Math.random() * 6 + 4,
+          speedY: Math.random() * 3 + 2,
+          speedX: Math.random() * 2 - 1,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+
+      function update() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.y += p.speedY;
+          p.x += p.speedX;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const active = particles.filter(p => p.y < canvas.height);
+        if (active.length > 0) {
+          requestAnimationFrame(update);
+        } else {
+          canvas.remove();
+        }
+      }
+      update();
+    }
+
+    // --- INTEGRACIÓN CON IA DE GEMINI ---
+    async function simulateWithAI() {
+      const promptInput = document.getElementById('ai-prompt').value.trim() || "Predicción realista para la Copa del Mundo 2026";
+      const btnText = document.getElementById('ai-btn-text');
+      const spinner = document.getElementById('ai-spinner');
+      const aiBtn = document.getElementById('btn-ai-simulate');
+
+      aiBtn.disabled = true;
+      btnText.innerText = "Simulando...";
+      spinner.classList.remove('hidden');
+
+      const initialR32 = {};
+      for (let i = 1; i <= 16; i++) {
+        const m = state.matches[`m${i}`];
+        initialR32[`m${i}`] = { t1: m.t1, t2: m.t2 };
+      }
+
+      const systemPrompt = `Eres un analista experto de la FIFA. El usuario desea simular todo el torneo final del Mundial 2026.
+Te proporcionamos la lista inicial de los 16 partidos de dieciseisavos de final (m1 a m16).
+Debes predecir paso a paso todos los ganadores desde m1 hasta m31 (m31 es la gran final) respetando la progresión lógica de las llaves del torneo.
+Adicionalmente, debes simular el partido m32 (tercer puesto) compuesto por los perdedores de las semifinales (m29 y m30).
+Debes retornar estrictamente un archivo JSON que contenga los ganadores de cada partido del m1 al m32 utilizando su código de país de 3 letras, junto con un breve análisis divertido y periodístico.
+Sigue el esquema JSON adjunto rigurosamente.`;
+
+      const userPrompt = `
+Consigna de simulación: "${promptInput}"
+Partidos iniciales de dieciseisavos: ${JSON.stringify(initialR32)}
+
+Debes retornar un JSON con la estructura:
+{
+  "predictions": {
+    "m1": "CODIGO_GANADOR",
+    "m2": "CODIGO_GANADOR",
+    ...
+    "m32": "CODIGO_GANADOR"
+  },
+  "justification": "Una crónica épica y divertida de cómo transcurrió el torneo en base a tu simulación y el ganador de la final."
+}`;
+
+      let retries = 5;
+      let delay = 1000;
+      let success = false;
+      let responseData = null;
+
+      while (retries > 0 && !success) {
+        try {
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: userPrompt }] }],
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              generationConfig: {
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: {
+                    predictions: {
+                      type: "OBJECT",
+                      properties: {
+                        m1: { type: "STRING" }, m2: { type: "STRING" }, m3: { type: "STRING" }, m4: { type: "STRING" },
+                        m5: { type: "STRING" }, m6: { type: "STRING" }, m7: { type: "STRING" }, m8: { type: "STRING" },
+                        m9: { type: "STRING" }, m10: { type: "STRING" }, m11: { type: "STRING" }, m12: { type: "STRING" },
+                        m13: { type: "STRING" }, m14: { type: "STRING" }, m15: { type: "STRING" }, m16: { type: "STRING" },
+                        m17: { type: "STRING" }, m18: { type: "STRING" }, m19: { type: "STRING" }, m20: { type: "STRING" },
+                        m21: { type: "STRING" }, m22: { type: "STRING" }, m23: { type: "STRING" }, m24: { type: "STRING" },
+                        m25: { type: "STRING" }, m26: { type: "STRING" }, m27: { type: "STRING" }, m28: { type: "STRING" },
+                        m29: { type: "STRING" }, m30: { type: "STRING" }, m31: { type: "STRING" }, m32: { type: "STRING" }
+                      }
+                    },
+                    justification: { type: "STRING" }
+                  },
+                  required: ["predictions", "justification"]
+                }
+              }
+            })
+          });
+
+          if (!response.ok) throw new Error("Fallo en la llamada");
+          
+          const result = await response.json();
+          const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+          responseData = JSON.parse(text);
+          success = true;
+        } catch (err) {
+          retries--;
+          if (retries === 0) {
+            showToast("Error de conexión", "No pudimos conectar con la IA. Se activará la simulación de respaldo local.", "fa-solid fa-triangle-exclamation");
+            runFallbackLocalSimulation();
+          } else {
+            await new Promise(resolve => setTimeout(resolve, delay));
+            delay *= 2;
+          }
+        }
+      }
+
+      if (success && responseData) {
+        applyAISimulation(responseData.predictions, responseData.justification);
+      }
+
+      aiBtn.disabled = false;
+      btnText.innerText = "Predecir con IA";
+      spinner.classList.add('hidden');
+    }
+
+    function applyAISimulation(predictions, justification) {
+      try {
+        const roundOrder = [
+          ['m1','m2','m3','m4','m5','m6','m7','m8','m9','m10','m11','m12','m13','m14','m15','m16'],
+          ['m17','m18','m19','m20','m21','m22','m23','m24'],
+          ['m25','m26','m27','m28'],
+          ['m29','m30'],
+          ['m31', 'm32']
+        ];
+
+        roundOrder.flat().forEach(matchId => {
+          const winnerCode = predictions[matchId];
+          if (winnerCode && ALL_TEAMS[winnerCode]) {
+            const match = state.matches[matchId];
+            const slot = (match.t1 === winnerCode) ? 't1' : 't2';
+            match.winner = winnerCode;
+            
+            const dest = matchDestinations[matchId];
+            if (dest) {
+              state.matches[dest.id][dest.slot] = winnerCode;
+            }
+          }
+        });
+
+        document.getElementById('ai-commentary').innerText = justification;
+        document.getElementById('ai-commentary-box').classList.remove('hidden');
+
+        switchTab('tab-bracket');
+        renderBracket();
+        triggerConfetti();
+        showToast("Simulación Completada", "La IA ha llenado el fixture de manera exitosa.", "fa-solid fa-wand-magic-sparkles");
+      } catch (err) {
+        runFallbackLocalSimulation();
+      }
+    }
+
+    function runFallbackLocalSimulation() {
+      const matchOrder = [
+        'm1','m2','m3','m4','m5','m6','m7','m8','m9','m10','m11','m12','m13','m14','m15','m16',
+        'm17','m18','m19','m20','m21','m22','m23','m24',
+        'm25','m26','m27','m28',
+        'm29','m30',
+        'm31','m32'
+      ];
+
+      matchOrder.forEach(matchId => {
+        const match = state.matches[matchId];
+        if (!match.t1 || !match.t2) return;
+        
+        const winnerSlot = (Math.random() > 0.45) ? 't1' : 't2';
+        const winner = match[winnerSlot];
+        match.winner = winner;
+
+        const dest = matchDestinations[matchId];
+        if (dest) {
+          state.matches[dest.id][dest.slot] = winner;
+        }
+      });
+
+      switchTab('tab-bracket');
+      renderBracket();
+      triggerConfetti();
+      showToast("Simulación Local Lista", "Se aplicó una predicción competitiva estándar sobre el cuadrante.", "fa-solid fa-bolt-lightning");
+    }
+  </script>
+</body>
+</html>
